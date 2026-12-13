@@ -5,14 +5,29 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from prometheus_client import make_asgi_app
-from database import init_db
+from config import settings
+from database import init_db, async_session
+from auth import bootstrap_admin_key
 from routes import chat, models, logs, analytics, health, benchmarks, workflows
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    """Startup: initialize DB tables."""
-    await init_db()
+    """Startup: optional dev table creation, then first-run admin key bootstrap."""
+    if settings.auto_create_tables:
+        await init_db()
+    try:
+        async with async_session() as db:
+            generated = await bootstrap_admin_key(db, settings.admin_api_key)
+    except Exception as e:
+        raise RuntimeError(
+            "Database is not ready. Run `alembic upgrade head` (or set AUTO_CREATE_TABLES=true "
+            f"for local development). Cause: {e}"
+        ) from e
+    if generated:
+        banner = "=" * 64
+        print(f"\n{banner}\nAegisNet first run: admin API key (shown once, save it now):\n\n  {generated}\n\n"
+              f"Create more keys with: python manage.py create-key <name> --role developer\n{banner}\n", flush=True)
     yield
 
 
@@ -26,8 +41,8 @@ app = FastAPI(
 # CORS — allow frontend
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
+    allow_origins=settings.cors_origin_list,
+    allow_credentials=False,  # bearer tokens only; no cookies
     allow_methods=["*"],
     allow_headers=["*"],
 )

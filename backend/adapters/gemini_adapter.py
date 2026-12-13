@@ -4,6 +4,7 @@ import os
 import google.generativeai as genai
 from typing import List, Dict, Any, Optional, AsyncGenerator
 from .base import BaseAdapter
+from config import settings
 
 class GeminiAdapter(BaseAdapter):
     provider = "gemini"
@@ -11,7 +12,7 @@ class GeminiAdapter(BaseAdapter):
     default_model = "gemini-1.5-flash"
 
     def __init__(self):
-        self.api_key = os.getenv("GEMINI_API_KEY")
+        self.api_key = settings.gemini_api_key
         if self.api_key:
             genai.configure(api_key=self.api_key)
             self.model_client = genai.GenerativeModel(self.default_model)

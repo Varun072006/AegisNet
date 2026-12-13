@@ -34,7 +34,8 @@ async def _prepare_request(
     messages = [dict(m) for m in messages]
     prompt_text = messages[-1]["content"] if messages else ""
 
-    is_safe, reason, risk_score = security_engine.check_prompt(prompt_text)
+    # Check every message, not only the latest one.
+    is_safe, reason, risk_score = security_engine.check_messages(messages)
 
     if not is_safe:
         await log_request(
@@ -55,10 +56,10 @@ async def _prepare_request(
         )
         raise ValueError(f"AegisNet v3 Security: {reason}")
 
-    # Medium risk: sanitize prompt before sending
+    # Medium risk (PII): redact in every message before it reaches a provider or the log
     if risk_score >= 0.5:
-        prompt_text = security_engine.sanitize_prompt(prompt_text)
-        messages[-1]["content"] = prompt_text
+        messages = security_engine.sanitize_messages(messages)
+        prompt_text = messages[-1]["content"]
 
     provider, model = select_model(messages, strategy, model_preference)
 

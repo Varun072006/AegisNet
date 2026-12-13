@@ -6,7 +6,7 @@ services:
     env_file:
       - .env
     environment:
-      - DATABASE_URL=postgresql+asyncpg://postgres:postgres@db:5432/aegisnet
+      - DATABASE_URL=postgresql+asyncpg://postgres:${POSTGRES_PASSWORD:?Run "python scripts/init_env.py" first}@db:5432/aegisnet
       - REDIS_URL=redis://redis:6379/0
     depends_on:
       - db
@@ -19,7 +19,7 @@ services:
     env_file:
       - .env
     environment:
-      - DATABASE_URL=postgresql+asyncpg://postgres:postgres@db:5432/aegisnet
+      - DATABASE_URL=postgresql+asyncpg://postgres:${POSTGRES_PASSWORD:?Run "python scripts/init_env.py" first}@db:5432/aegisnet
       - REDIS_URL=redis://redis:6379/0
     depends_on:
       - db
@@ -30,7 +30,7 @@ services:
     image: postgres:15-alpine
     environment:
       - POSTGRES_USER=postgres
-      - POSTGRES_PASSWORD=postgres
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:?Run "python scripts/init_env.py" first}
       - POSTGRES_DB=aegisnet
     volumes:
       - postgres_data:/var/lib/postgresql/data

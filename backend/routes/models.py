@@ -2,7 +2,7 @@
 
 import json
 from fastapi import APIRouter, Depends
-from auth import verify_api_key
+from auth import require_permission
 from schemas import ModelsResponse, ModelInfo
 from adapters import get_adapters
 
@@ -10,7 +10,7 @@ router = APIRouter(prefix="/api/v1", tags=["models"])
 
 
 @router.get("/models", response_model=ModelsResponse)
-async def list_models(api_key: str = Depends(verify_api_key)):
+async def list_models(api_key: str = Depends(require_permission("view_analytics"))):
     """List all registered AI providers, their models, and status."""
     adapters = get_adapters()
     providers = []

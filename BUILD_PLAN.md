@@ -23,13 +23,15 @@ Goal: the existing app actually works.
 Done when: a script sends a normal, a streamed, a blocked-injection and a cached request, and all behave correctly.
 
 ## Phase 1 — Secure by default
-- [ ] No default API key, secret or DB password; generate secrets on first run and write them to `.env`.
-- [ ] Per-key identities with roles stored in the DB; `get_current_user_role` reads them.
-- [ ] Restrict CORS to configured origins.
-- [ ] Store **redacted** prompts in the audit log; make raw storage opt-in.
-- [ ] Scan every message (not only the last) for injection; tighten the credit-card regex (Luhn check).
-- [ ] Do not mutate the caller's `messages` list.
-- [ ] Add Alembic migrations; stop relying on `init_db` for schema changes.
+- [x] No default API key, secret or DB password; generate secrets on first run and write them to `.env`.
+- [x] Per-key identities with roles stored in the DB; `get_current_user_role` reads them.
+- [x] Restrict CORS to configured origins.
+- [x] Store **redacted** prompts in the audit log; make raw storage opt-in.
+- [x] Scan every message (not only the last) for injection; tighten the credit-card regex (Luhn check).
+- [x] Do not mutate the caller's `messages` list.
+- [x] Add Alembic migrations; stop relying on `init_db` for schema changes.
+
+**Status: done (2026-12-13), 11 tests in `backend/tests/test_phase1.py`.** Not verified: frontend build/lint (no `node_modules`), Docker/Compose and Kubernetes changes (not run).
 
 Done when: a fresh clone starts with unique secrets, and a request with a wrong or missing key gets 401 (not 500).
 

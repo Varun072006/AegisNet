@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, func
 
-from auth import verify_api_key
+from auth import require_permission
 from database import get_db
 from models import RequestLog
 from schemas import AnalyticsSummary
@@ -16,7 +16,7 @@ router = APIRouter(prefix="/api/v1", tags=["analytics"])
 @router.get("/analytics", response_model=AnalyticsSummary)
 async def get_analytics(
     db: AsyncSession = Depends(get_db),
-    api_key: str = Depends(verify_api_key)
+    api_key: str = Depends(require_permission("view_analytics"))
 ):
     """Return aggregated analytics from in-memory metrics and database."""
     # Use in-memory metrics for real-time data

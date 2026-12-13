@@ -15,7 +15,8 @@ async def get_db():
 
 
 async def init_db():
-    """Create all tables on startup."""
+    """Create all tables. Dev convenience only (AUTO_CREATE_TABLES=true);
+    real deployments use `alembic upgrade head`."""
     from models import Base
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)

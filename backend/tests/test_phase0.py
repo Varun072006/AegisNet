@@ -2,13 +2,9 @@
 
 import asyncio
 import pytest
-from fastapi.security import HTTPAuthorizationCredentials
-from fastapi import HTTPException
 
-import auth
 import gateway
 from adapters.base import BaseAdapter
-from config import settings
 from quality_evaluator import quality_evaluator
 from routes.chat import _cache_key
 from schemas import ChatRequest, ChatMessage
@@ -57,19 +53,6 @@ def run(coro):
 
 def call(messages, **kw):
     return gateway.process_chat(messages, kw.get("model"), "auto", "u", 100, 0.5, None)
-
-
-# ── auth ──
-def test_auth_accepts_valid_key():
-    creds = HTTPAuthorizationCredentials(scheme="Bearer", credentials=settings.default_api_key)
-    assert auth.verify_api_key(creds) == settings.default_api_key
-
-
-def test_auth_rejects_bad_key_with_401():
-    creds = HTTPAuthorizationCredentials(scheme="Bearer", credentials="nope")
-    with pytest.raises(HTTPException) as e:
-        auth.verify_api_key(creds)
-    assert e.value.status_code == 401
 
 
 # ── gateway ──

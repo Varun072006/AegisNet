@@ -17,7 +17,10 @@ spec:
         image: postgres:15-alpine
         env:
         - name: POSTGRES_PASSWORD
-          value: "postgres"
+          valueFrom:
+            secretKeyRef:
+              name: aegisnet-secrets
+              key: postgres-password
         - name: POSTGRES_DB
           value: "aegisnet"
         ports:

@@ -4,6 +4,7 @@ import os
 from openai import AsyncOpenAI
 from typing import List, Dict, Any, Optional, AsyncGenerator
 from .base import BaseAdapter
+from config import settings
 
 class OpenAIAdapter(BaseAdapter):
     provider = "openai"
@@ -11,7 +12,7 @@ class OpenAIAdapter(BaseAdapter):
     default_model = "gpt-4o-mini"
 
     def __init__(self):
-        self.api_key = os.getenv("OPENAI_API_KEY")
+        self.api_key = settings.openai_api_key
         self.client = AsyncOpenAI(api_key=self.api_key) if self.api_key else None
 
     async def chat(

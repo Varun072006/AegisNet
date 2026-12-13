@@ -51,3 +51,17 @@ class ModelConfig(Base):
     cost_per_1k_output = Column(Float, default=0.0)
     avg_latency_ms = Column(Float, default=0.0)
     created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
+
+
+class ApiKey(Base):
+    """Hashed API keys with an identity and a role (see auth.ROLES)."""
+    __tablename__ = "api_keys"
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    name = Column(String(100), unique=True, nullable=False)   # identity used in logs/rate limits
+    key_hash = Column(String(64), unique=True, nullable=False)  # sha256 hex (unique => indexed)
+    key_prefix = Column(String(12), nullable=False)           # first chars, for display only
+    role = Column(String(20), nullable=False, default="developer")
+    is_active = Column(Boolean, nullable=False, default=True)
+    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
+    last_used_at = Column(DateTime, nullable=True)

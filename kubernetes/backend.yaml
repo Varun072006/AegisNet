@@ -19,7 +19,10 @@ spec:
         - containerPort: 8000
         env:
         - name: DATABASE_URL
-          value: "postgresql+asyncpg://postgres:postgres@aegisnet-db:5432/aegisnet"
+          valueFrom:
+            secretKeyRef:
+              name: aegisnet-secrets
+              key: database-url
         - name: REDIS_URL
           value: "redis://aegisnet-redis:6379/0"
         livenessProbe:

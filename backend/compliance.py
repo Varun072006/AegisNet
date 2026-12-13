@@ -2,7 +2,9 @@
 
 from typing import Optional
 from sqlalchemy.ext.asyncio import AsyncSession
+from config import settings
 from models import RequestLog
+from security_engine import security_engine
 
 
 async def log_request(
@@ -22,6 +24,11 @@ async def log_request(
     error_message: Optional[str] = None,
 ):
     """Write a complete audit record for one AI request."""
+    if not settings.log_raw_content:
+        # Redact PII from everything we persist, including model output and error text.
+        prompt = security_engine.sanitize_prompt(prompt)
+        response = security_engine.sanitize_prompt(response) if response else response
+        error_message = security_engine.sanitize_prompt(error_message) if error_message else error_message
     entry = RequestLog(
         user_id=user_id,
         provider=provider,

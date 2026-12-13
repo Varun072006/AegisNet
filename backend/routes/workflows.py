@@ -6,7 +6,7 @@ from typing import List, Dict, Any, Optional
 from pydantic import BaseModel
 
 from database import get_db
-from auth import verify_api_key
+from auth import AuthContext, effective_user_id, require_permission
 from workflow_engine import workflow_engine
 
 router = APIRouter(prefix="/api/v1/workflows", tags=["Workflows"])
@@ -27,7 +27,7 @@ class WorkflowRequest(BaseModel):
 async def run_workflow(
     request: WorkflowRequest,
     db: AsyncSession = Depends(get_db),
-    api_key: str = Depends(verify_api_key)
+    auth: AuthContext = Depends(require_permission("chat"))
 ):
     """Execute a multi-stage AI workflow."""
     try:
@@ -36,7 +36,7 @@ async def run_workflow(
         result = await workflow_engine.execute_workflow(
             steps=steps_dict,
             initial_input=request.initial_input,
-            user_id=request.user_id,
+            user_id=effective_user_id(auth, request.user_id),
             db=db
         )
         return result

@@ -6,8 +6,11 @@
 This is the easiest way to run the full stack (Gateway, Frontend, Workers, Redis, DB).
 
 ```bash
+python scripts/init_env.py      # creates .env with a random database password
 docker compose up -d --build
+docker compose logs backend     # the first admin API key is printed once here
 ```
+Create more keys: `docker compose exec backend python manage.py create-key <name> --role developer`.
 
 **Common Docker Issues:**
 *   **"error during connect: open //./pipe/dockerDesktopLinuxEngine"**: This means **Docker Desktop is NOT running**. Please open the Docker Desktop application on your Windows PC and wait until the status bar turns green ("Running").
@@ -29,7 +32,8 @@ python -m venv venv
 .\venv\Scripts\activate
 # Install all required libraries
 pip install -r requirements.txt
-uvicorn main:app --reload
+alembic upgrade head            # create/upgrade tables
+uvicorn main:app --reload       # first admin key is printed once at startup
 ```
 
 #### C. Worker (Background Tasks)

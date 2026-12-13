@@ -5,7 +5,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import StreamingResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from auth import verify_api_key
+from auth import AuthContext, effective_user_id, require_permission
 from redis_utils import redis_client
 from database import get_db
 from schemas import ChatRequest, ChatResponse, ChatResponseMetadata
@@ -36,12 +36,12 @@ def _cache_key(request: ChatRequest, user_id: str) -> str:
 async def chat_stream(
     request: ChatRequest,
     db: AsyncSession = Depends(get_db),
-    api_key: str = Depends(verify_api_key)
+    auth: AuthContext = Depends(require_permission("chat"))
 ):
     """Streaming AI chat via SSE."""
     # Rate Limiting
-    user_id = request.user_id or "anonymous"
-    is_allowed = await redis_client.check_rate_limit(user_id)
+    user_id = effective_user_id(auth, request.user_id)
+    is_allowed = await redis_client.check_rate_limit(auth.name)
     if not is_allowed:
         raise HTTPException(status_code=429, detail="Too many requests.")
 
@@ -53,7 +53,7 @@ async def chat_stream(
                 messages=messages,
                 model_preference=request.model,
                 routing_strategy=request.routing_strategy or "auto",
-                user_id=request.user_id or "anonymous",
+                user_id=user_id,
                 max_tokens=request.max_tokens or 1024,
                 temperature=request.temperature or 0.7,
                 db=db,
@@ -69,20 +69,21 @@ async def chat_stream(
 async def chat(
     request: ChatRequest, 
     db: AsyncSession = Depends(get_db),
-    api_key: str = Depends(verify_api_key)
+    auth: AuthContext = Depends(require_permission("chat"))
 ):
     """Send a chat request through AegisNet's AI gateway."""
     # Rate Limiting
-    user_id = request.user_id or "anonymous"
-    is_allowed = await redis_client.check_rate_limit(user_id)
+    user_id = effective_user_id(auth, request.user_id)
+    is_allowed = await redis_client.check_rate_limit(auth.name)
     if not is_allowed:
         raise HTTPException(status_code=429, detail="Too many requests. Please try again later.")
 
     # Cache: only serve hits for prompts that pass the security check, so a cached
     # answer can never bypass blocking. Misses and blocked prompts go through the gateway.
     cache_key = _cache_key(request, user_id)
-    last_prompt = request.messages[-1].content if request.messages else ""
-    is_safe, _, _ = security_engine.check_prompt(last_prompt)
+    is_safe, _, _ = security_engine.check_messages(
+        [{"role": m.role, "content": m.content} for m in request.messages]
+    )
     if is_safe:
         cached_response = await redis_client.get_cache(cache_key)
         if cached_response:
@@ -95,7 +96,7 @@ async def chat(
             messages=messages,
             model_preference=request.model,
             routing_strategy=request.routing_strategy or "auto",
-            user_id=request.user_id or "anonymous",
+            user_id=user_id,
             max_tokens=request.max_tokens or 1024,
             temperature=request.temperature or 0.7,
             db=db,
