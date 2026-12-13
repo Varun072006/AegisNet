@@ -1,3 +1,6 @@
+import hashlib
+import json
+
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import StreamingResponse
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -7,8 +10,26 @@ from redis_utils import redis_client
 from database import get_db
 from schemas import ChatRequest, ChatResponse, ChatResponseMetadata
 from gateway import process_chat, process_chat_stream
+from security_engine import security_engine
 
 router = APIRouter(prefix="/api/v1", tags=["chat"])
+
+
+def _cache_key(request: ChatRequest, user_id: str) -> str:
+    """Stable, collision-resistant cache key covering every input that shapes the answer."""
+    payload = json.dumps(
+        {
+            "messages": [m.model_dump() for m in request.messages],
+            "model": request.model,
+            "strategy": request.routing_strategy,
+            "max_tokens": request.max_tokens,
+            "temperature": request.temperature,
+            "user": user_id,
+        },
+        sort_keys=True,
+        separators=(",", ":"),
+    )
+    return "cache:" + hashlib.sha256(payload.encode("utf-8")).hexdigest()
 
 
 @router.post("/chat/stream")
@@ -57,12 +78,15 @@ async def chat(
     if not is_allowed:
         raise HTTPException(status_code=429, detail="Too many requests. Please try again later.")
 
-    # Caching (Step 1.2)
-    cache_key = f"cache:{hash(str(request.messages))}:{request.model}:{request.routing_strategy}"
-    cached_response = await redis_client.get_cache(cache_key)
-    if cached_response:
-        import json
-        return ChatResponse(**json.loads(cached_response))
+    # Cache: only serve hits for prompts that pass the security check, so a cached
+    # answer can never bypass blocking. Misses and blocked prompts go through the gateway.
+    cache_key = _cache_key(request, user_id)
+    last_prompt = request.messages[-1].content if request.messages else ""
+    is_safe, _, _ = security_engine.check_prompt(last_prompt)
+    if is_safe:
+        cached_response = await redis_client.get_cache(cache_key)
+        if cached_response:
+            return ChatResponse(**json.loads(cached_response))
 
     try:
         messages = [{"role": m.role, "content": m.content} for m in request.messages]
@@ -83,11 +107,13 @@ async def chat(
         )
         
         # Store in cache (1 hour)
-        import json
         await redis_client.set_cache(cache_key, response.model_dump_json(), expire=3600)
 
         return response
 
+    except ValueError as e:
+        # Blocked by the security engine
+        raise HTTPException(status_code=400, detail=str(e))
     except RuntimeError as e:
         raise HTTPException(status_code=502, detail=str(e))
     except Exception as e:

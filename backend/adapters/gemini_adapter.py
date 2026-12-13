@@ -86,6 +86,9 @@ class GeminiAdapter(BaseAdapter):
             if chunk.text:
                 yield chunk.text
 
+    async def health_check(self) -> bool:
+        return self.model_client is not None
+
     def get_models(self) -> List[str]:
         return ["gemini-1.5-pro", "gemini-1.5-flash"]
 

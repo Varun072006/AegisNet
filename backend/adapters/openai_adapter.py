@@ -74,4 +74,3 @@ class OpenAIAdapter(BaseAdapter):
     def estimate_cost(self, input_tokens: int, output_tokens: int, model: str = "") -> float:
         # Mini prices (approx)
         return (input_tokens * 0.15 / 1_000_000) + (output_tokens * 0.60 / 1_000_000)
-popd

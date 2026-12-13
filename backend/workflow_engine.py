@@ -1,8 +1,23 @@
 """AI Workflow Engine — orchestrates multi-stage model pipelines."""
 
+import re
+import uuid
 from typing import List, Dict, Any, Optional
 from gateway import process_chat
 from sqlalchemy.ext.asyncio import AsyncSession
+
+_PLACEHOLDER = re.compile(r"\{([A-Za-z_][A-Za-z0-9_]*)\}")
+
+
+def _render(template: str, values: Dict[str, str]) -> str:
+    """Substitute {name} placeholders only; no attribute/index access, other braces untouched."""
+    def repl(m):
+        key = m.group(1)
+        if key not in values:
+            raise KeyError(key)
+        return values[key]
+    return _PLACEHOLDER.sub(repl, template)
+
 
 class WorkflowEngine:
     """Executes sequences of AI tasks with state passing."""
@@ -29,7 +44,7 @@ class WorkflowEngine:
             # Interpolate context into prompt
             # e.g., "Summarize this: {step1_output}"
             try:
-                formatted_prompt = prompt_template.format(input=initial_input, **context)
+                formatted_prompt = _render(prompt_template, {**context, "input": initial_input})
             except KeyError as e:
                 raise ValueError(f"Workflow Error: Missing context key {e} in step {step_id}")
 
@@ -53,7 +68,7 @@ class WorkflowEngine:
             })
 
         return {
-            "workflow_id": "wf_" + str(int(1000)), # Placeholder ID
+            "workflow_id": "wf_" + uuid.uuid4().hex[:12],
             "final_output": results[-1]["content"] if results else "",
             "steps": results
         }

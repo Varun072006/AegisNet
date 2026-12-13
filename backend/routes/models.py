@@ -1,7 +1,7 @@
 """Models endpoint — list available AI providers and their status."""
 
 import json
-from fastapi import APIRouter
+from fastapi import APIRouter, Depends
 from auth import verify_api_key
 from schemas import ModelsResponse, ModelInfo
 from adapters import get_adapters
