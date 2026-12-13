@@ -41,14 +41,6 @@ class QualityEvaluator:
                 "should_retry": True
             }
 
-        # 3. Basic formatting check for code
-        if task_context == "coding" and "```" not in content:
-            return {
-                "score": 0.5, 
-                "reason": "Missing code blocks in coding response", 
-                "should_retry": True
-            }
-
         return {"score": 1.0, "reason": "Passed heuristics", "should_retry": False}
 
 # Global instance

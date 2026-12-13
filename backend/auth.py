@@ -14,13 +14,13 @@ ROLES = {
 
 def verify_api_key(credentials: HTTPAuthorizationCredentials = Security(security)):
     """Simple API Key verification."""
-    if credentials.data != settings.default_api_key:
+    if credentials.credentials != settings.default_api_key:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid or missing API Key",
             headers={"WWW-Authenticate": "Bearer"},
         )
-    return credentials.data
+    return credentials.credentials
 
 def get_current_user_role(api_key: str = Depends(verify_api_key)):
     """Return the role associated with the API key."""
